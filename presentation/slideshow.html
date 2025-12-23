@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dupfind - CS50 Final Project</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a25;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: rgba(99, 102, 241, 0.2);
+            --glow: 0 0 60px rgba(99, 102, 241, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.08) 0%, transparent 50%);
+            animation: rotate 30s linear infinite;
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Slides container */
+        .slides-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+            opacity: 0;
+            transform: translateX(100px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: all;
+        }
+
+        .slide.prev {
+            transform: translateX(-100px);
+        }
+
+        /* Title Slide */
+        .title-slide .project-title {
+            font-size: 5rem;
+            font-weight: 800;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            letter-spacing: -2px;
+            text-shadow: var(--glow);
+        }
+
+        .title-slide .tagline {
+            font-size: 1.8rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+            margin-bottom: 3rem;
+        }
+
+        .author-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2.5rem;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--glow);
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .info-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .info-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .info-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Content Slides */
+        .slide-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .slide-number {
+            font-size: 0.9rem;
+            color: var(--accent-primary);
+            font-weight: 600;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .slide-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .slide-subtitle {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .content-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .content-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-5px);
+            box-shadow: var(--glow);
+        }
+
+        .card-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+        }
+
+        .card-text {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Code blocks */
+        .code-block {
+            background: #0d1117;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            overflow-x: auto;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .code-block .prompt {
+            color: #7ee787;
+        }
+
+        .code-block .command {
+            color: #79c0ff;
+        }
+
+        .code-block .output {
+            color: var(--text-secondary);
+        }
+
+        .code-block .comment {
+            color: #8b949e;
+        }
+
+        /* Architecture diagram */
+        .architecture {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .arch-row {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .arch-module {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            text-align: center;
+            min-width: 140px;
+            transition: all 0.3s ease;
+        }
+
+        .arch-module:hover {
+            border-color: var(--accent-primary);
+            transform: scale(1.05);
+            box-shadow: var(--glow);
+        }
+
+        .arch-module.main {
+            background: var(--accent-gradient);
+            border: none;
+        }
+
+        .arch-module .module-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .arch-module .module-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .arch-module.main .module-desc {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .arch-arrow {
+            font-size: 2rem;
+            color: var(--accent-primary);
+        }
+
+        /* Feature list */
+        .feature-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            max-width: 800px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .feature-item:hover {
+            border-color: var(--accent-primary);
+            transform: translateX(10px);
+        }
+
+        .feature-check {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .feature-text {
+            font-size: 1.15rem;
+            color: var(--text-primary);
+        }
+
+        .feature-text span {
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Algorithm flow */
+        .flow-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            max-width: 1100px;
+        }
+
+        .flow-step {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem 1.75rem;
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .flow-step .step-num {
+            font-size: 0.8rem;
+            color: var(--accent-primary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .flow-step .step-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .flow-step .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: var(--accent-primary);
+        }
+
+        /* Final slide */
+        .final-slide .thank-you {
+            font-size: 4rem;
+            font-weight: 800;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+        }
+
+        .final-slide .repo-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem 2rem;
+            margin-top: 2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            color: var(--accent-primary);
+        }
+
+        .cs50-badge {
+            margin-top: 3rem;
+            padding: 1rem 2rem;
+            background: var(--accent-gradient);
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        /* Navigation */
+        .nav-controls {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            padding: 0.75rem 1.5rem;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .slide-counter {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+            transition: width 0.3s ease;
+            z-index: 100;
+        }
+
+        /* Highlight text */
+        .highlight {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .slide {
+                padding: 30px;
+            }
+            .title-slide .project-title {
+                font-size: 3rem;
+            }
+            .slide-title {
+                font-size: 2.5rem;
+            }
+            .author-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="bg-grid"></div>
+    <div class="progress-bar" id="progress"></div>
+
+    <div class="slides-container">
+        <!-- Slide 1: Title -->
+        <div class="slide title-slide active" data-slide="1">
+            <h1 class="project-title">dupfind</h1>
+            <p class="tagline">A POSIX-compliant duplicate file detection tool</p>
+            
+            <div class="author-info">
+                <div class="info-item">
+                    <div class="info-icon">👤</div>
+                    <div class="info-text">
+                        <span class="info-label">Author</span>
+                        <span class="info-value">Durgesh Kumar Sharma</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">🐙</div>
+                    <div class="info-text">
+                        <span class="info-label">GitHub</span>
+                        <span class="info-value">durgesh-k-sharma</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">📚</div>
+                    <div class="info-text">
+                        <span class="info-label">edX</span>
+                        <span class="info-value">durge_sh</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">📍</div>
+                    <div class="info-text">
+                        <span class="info-label">Location</span>
+                        <span class="info-value">Delhi, India</span>
+                    </div>
+                </div>
+                <div class="info-item" style="grid-column: span 2; justify-content: center;">
+                    <div class="info-icon">📅</div>
+                    <div class="info-text">
+                        <span class="info-label">Date</span>
+                        <span class="info-value">December 23, 2025</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Problem -->
+        <div class="slide" data-slide="2">
+            <div class="slide-header">
+                <div class="slide-number">01 / PROBLEM</div>
+                <h2 class="slide-title">The Problem</h2>
+                <p class="slide-subtitle">Why duplicate files matter</p>
+            </div>
+            
+            <div class="content-grid">
+                <div class="content-card">
+                    <div class="card-icon">💾</div>
+                    <h3 class="card-title">Wasted Storage</h3>
+                    <p class="card-text">Duplicate files silently consume gigabytes of valuable disk space across photos, downloads, and backups.</p>
+                </div>
+                <div class="content-card">
+                    <div class="card-icon">🔄</div>
+                    <h3 class="card-title">Backup Bloat</h3>
+                    <p class="card-text">Redundant copies inflate backup sizes and slow down sync operations unnecessarily.</p>
+                </div>
+                <div class="content-card">
+                    <div class="card-icon">🔍</div>
+                    <h3 class="card-title">Hard to Find</h3>
+                    <p class="card-text">Duplicates often have different names or are scattered across directories, making manual detection nearly impossible.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: The Solution -->
+        <div class="slide" data-slide="3">
+            <div class="slide-header">
+                <div class="slide-number">02 / SOLUTION</div>
+                <h2 class="slide-title">dupfind</h2>
+                <p class="slide-subtitle">Find duplicate files by content, not by name</p>
+            </div>
+            
+            <div class="feature-list">
+                <div class="feature-item">
+                    <div class="feature-check">✓</div>
+                    <div class="feature-text"><strong>Content-Based Detection</strong> <span>— Uses SHA-256 cryptographic hashing</span></div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-check">✓</div>
+                    <div class="feature-text"><strong>Efficient Algorithm</strong> <span>— Groups by size first, only hashes when needed</span></div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-check">✓</div>
+                    <div class="feature-text"><strong>Unix Philosophy</strong> <span>— Reads stdin, writes stdout, plays nice with pipes</span></div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-check">✓</div>
+                    <div class="feature-text"><strong>Cross-Platform</strong> <span>— Works on Linux, macOS, and Windows</span></div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-check">✓</div>
+                    <div class="feature-text"><strong>Pure C99</strong> <span>— No external dependencies, single binary</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Architecture -->
+        <div class="slide" data-slide="4">
+            <div class="slide-header">
+                <div class="slide-number">03 / ARCHITECTURE</div>
+                <h2 class="slide-title">Modular Design</h2>
+                <p class="slide-subtitle">Clean separation of concerns</p>
+            </div>
+
+            <div class="architecture">
+                <div class="arch-row">
+                    <div class="arch-module main">
+                        <div class="module-name">main.c</div>
+                        <div class="module-desc">Entry point & CLI</div>
+                    </div>
+                </div>
+                
+                <div class="arch-arrow">↓</div>
+                
+                <div class="arch-row">
+                    <div class="arch-module">
+                        <div class="module-name">scan.c</div>
+                        <div class="module-desc">Directory traversal</div>
+                    </div>
+                    <div class="arch-module">
+                        <div class="module-name">io.c</div>
+                        <div class="module-desc">File & stdin input</div>
+                    </div>
+                </div>
+                
+                <div class="arch-arrow">↓</div>
+                
+                <div class="arch-row">
+                    <div class="arch-module">
+                        <div class="module-name">store.c</div>
+                        <div class="module-desc">Hash table storage</div>
+                    </div>
+                    <div class="arch-module">
+                        <div class="module-name">hash.c</div>
+                        <div class="module-desc">SHA-256 hashing</div>
+                    </div>
+                    <div class="arch-module">
+                        <div class="module-name">error.c</div>
+                        <div class="module-desc">Error handling</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Algorithm -->
+        <div class="slide" data-slide="5">
+            <div class="slide-header">
+                <div class="slide-number">04 / ALGORITHM</div>
+                <h2 class="slide-title">How It Works</h2>
+                <p class="slide-subtitle">Efficient two-phase duplicate detection</p>
+            </div>
+
+            <div class="flow-container">
+                <div class="flow-step">
+                    <div class="step-num">STEP 1</div>
+                    <div class="step-title">Collect</div>
+                    <div class="step-desc">Gather file paths</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="step-num">STEP 2</div>
+                    <div class="step-title">Size Filter</div>
+                    <div class="step-desc">Group by file size</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="step-num">STEP 3</div>
+                    <div class="step-title">Hash</div>
+                    <div class="step-desc">SHA-256 same-size files</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="step-num">STEP 4</div>
+                    <div class="step-title">Group</div>
+                    <div class="step-desc">Match by hash</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="step-num">STEP 5</div>
+                    <div class="step-title">Output</div>
+                    <div class="step-desc">Report duplicates</div>
+                </div>
+            </div>
+
+            <div class="code-block" style="margin-top: 2.5rem;">
+                <span class="comment"># Size pre-filtering avoids expensive hashing</span><br>
+                <span class="comment"># Only files with matching sizes are hashed</span><br>
+                <span class="comment"># O(n) size comparison vs O(n×file_size) hashing</span>
+            </div>
+        </div>
+
+        <!-- Slide 6: Demo -->
+        <div class="slide" data-slide="6">
+            <div class="slide-header">
+                <div class="slide-number">05 / DEMO</div>
+                <h2 class="slide-title">Usage Examples</h2>
+                <p class="slide-subtitle">Simple, powerful command-line interface</p>
+            </div>
+
+            <div class="code-block">
+                <span class="comment"># Scan a directory recursively</span><br>
+                <span class="prompt">$</span> <span class="command">dupfind -r ~/Downloads</span><br><br>
+                
+                <span class="comment"># Compare specific files</span><br>
+                <span class="prompt">$</span> <span class="command">dupfind file1.jpg file2.jpg</span><br><br>
+                
+                <span class="comment"># Pipe from find command</span><br>
+                <span class="prompt">$</span> <span class="command">find . -name "*.pdf" | dupfind</span><br><br>
+                
+                <span class="comment"># Check if two files are identical</span><br>
+                <span class="prompt">$</span> <span class="command">dupfind -q doc.pdf copy.pdf && echo "Identical!"</span><br><br>
+                
+                <span class="comment"># Delete duplicates (keep first in each group)</span><br>
+                <span class="prompt">$</span> <span class="command">dupfind -r ~/Photos | awk 'NR > 1 && !/^$/' | xargs rm</span>
+            </div>
+        </div>
+
+        <!-- Slide 7: Key Features Deep Dive -->
+        <div class="slide" data-slide="7">
+            <div class="slide-header">
+                <div class="slide-number">06 / TECHNICAL HIGHLIGHTS</div>
+                <h2 class="slide-title">Under the Hood</h2>
+                <p class="slide-subtitle">The engineering that makes it work</p>
+            </div>
+
+            <div class="content-grid">
+                <div class="content-card">
+                    <div class="card-icon">🔐</div>
+                    <h3 class="card-title">SHA-256 Hashing</h3>
+                    <p class="card-text">Implemented from scratch in pure C. Collision-resistant cryptographic hash ensures accurate duplicate detection.</p>
+                </div>
+                <div class="content-card">
+                    <div class="card-icon">📊</div>
+                    <h3 class="card-title">Hash Table Storage</h3>
+                    <p class="card-text">Custom hash table with open addressing for O(1) average lookup and grouping of files.</p>
+                </div>
+                <div class="content-card">
+                    <div class="card-icon">🛡️</div>
+                    <h3 class="card-title">Safe by Design</h3>
+                    <p class="card-text">Never follows symlinks. Graceful error handling. No memory leaks (Valgrind-tested).</p>
+                </div>
+                <div class="content-card">
+                    <div class="card-icon">🌍</div>
+                    <h3 class="card-title">POSIX Compliant</h3>
+                    <p class="card-text">Standard exit codes, consistent CLI flags, composable with Unix tools via pipes.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Thank You -->
+        <div class="slide final-slide" data-slide="8">
+            <h1 class="thank-you">Thank You!</h1>
+            <p style="font-size: 1.5rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                Questions? Check out the source code:
+            </p>
+            
+            <div class="repo-link">
+                <span>🐙</span>
+                <span>github.com/durgesh-k-sharma/dupfind</span>
+            </div>
+
+            <div class="cs50-badge">
+                🎓 CS50 Final Project — December 2025
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">←</button>
+        <span class="slide-counter"><span id="currentSlide">1</span> / <span id="totalSlides">8</span></span>
+        <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">→</button>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 8;
+
+        function showSlide(n) {
+            const slides = document.querySelectorAll('.slide');
+            
+            if (n < 1) currentSlide = 1;
+            else if (n > totalSlides) currentSlide = totalSlides;
+            else currentSlide = n;
+
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev');
+                if (index + 1 === currentSlide) {
+                    slide.classList.add('active');
+                } else if (index + 1 < currentSlide) {
+                    slide.classList.add('prev');
+                }
+            });
+
+            document.getElementById('currentSlide').textContent = currentSlide;
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+            
+            // Update progress bar
+            const progress = ((currentSlide - 1) / (totalSlides - 1)) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        function changeSlide(direction) {
+            showSlide(currentSlide + direction);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                changeSlide(1);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                changeSlide(-1);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                showSlide(1);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                showSlide(totalSlides);
+            }
+        });
+
+        // Initialize
+        showSlide(1);
+    </script>
+</body>
+</html>
